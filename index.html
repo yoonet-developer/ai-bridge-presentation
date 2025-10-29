@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Bridge is Built - AI Connects Classroom to Career</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            overflow: hidden;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .slides-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 2rem;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+            z-index: 10;
+        }
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        .content {
+            max-width: 1200px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-y: auto;
+            padding: 2rem 0;
+        }
+
+        /* Navigation Arrows */
+        .nav-arrow {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s;
+            font-size: 1.5rem;
+        }
+
+        .nav-arrow:hover {
+            background: rgba(102, 126, 234, 0.8);
+            border-color: #667eea;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .nav-arrow.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-arrow.left {
+            left: 2rem;
+        }
+
+        .nav-arrow.right {
+            right: 2rem;
+        }
+
+        /* Slide Indicators */
+        .slide-indicators {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.75rem;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+        }
+
+        .indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .indicator.active {
+            background: #667eea;
+            width: 30px;
+            border-radius: 5px;
+        }
+
+        .indicator:hover {
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Slide Number */
+        .slide-number {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            z-index: 1000;
+        }
+
+        /* Hero Slide */
+        .hero-slide {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%),
+                        url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1920&q=80') center/cover;
+            text-align: center;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            color: #fff;
+            letter-spacing: -2px;
+            text-shadow: 2px 2px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            margin-bottom: 2rem;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 300;
+            text-shadow: 1px 1px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .hero-author {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            margin-top: 3rem;
+            padding: 1rem 2rem;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 800;
+            margin-bottom: 1rem;
+            text-align: center;
+            color: #fff;
+        }
+
+        .section-subtitle {
+            font-size: clamp(1.1rem, 3vw, 1.5rem);
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 2rem;
+            font-weight: 400;
+        }
+
+        /* Background Styles */
+        .bg-dark { background: #1e293b; }
+        .bg-darker { background: #334155; }
+        .bg-image {
+            background: linear-gradient(rgba(30, 41, 59, 0.95), rgba(30, 41, 59, 0.95)),
+                        url('https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=1920&q=80') center/cover;
+        }
+        .bg-closing {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%),
+                        url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1920&q=80') center/cover;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .card {
+            background: #fff;
+            color: #1e293b;
+            padding: 2rem 1.5rem;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #667eea;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-image {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #1e293b;
+        }
+
+        .card-text {
+            font-size: 1rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        /* Gap Visual */
+        .gap-visual {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .gap-box {
+            background: #fff;
+            color: #1e293b;
+            padding: 2rem 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-bottom: 4px solid #667eea;
+            text-align: center;
+        }
+
+        .gap-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .gap-label {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .gap-desc {
+            font-size: 1rem;
+            color: #64748b;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            padding: 1.25rem 2rem;
+            border-radius: 15px;
+            margin-top: 2rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Bridge Container */
+        .bridge-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            width: 100%;
+            max-width: 900px;
+            flex-wrap: wrap;
+        }
+
+        .bridge-point {
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: #fff;
+            color: #1e293b;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .bridge-ai {
+            flex: 1.2;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            padding: 2rem 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 800;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .bridge-quote {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 1.3rem;
+            font-style: italic;
+            color: #cbd5e1;
+        }
+
+        .bridge-image {
+            max-width: 500px;
+            width: 100%;
+            border-radius: 15px;
+            margin-top: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Comparison */
+        .comparison-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .comp-box {
+            padding: 2rem;
+            border-radius: 15px;
+            border: 3px solid;
+            background: #fff;
+        }
+
+        .before { border-color: #f59e0b; }
+        .after { border-color: #10b981; }
+
+        .comp-label {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-align: center;
+            color: #1e293b;
+        }
+
+        .comp-text {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: #1e293b;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            padding: 1.25rem 2rem;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Challenges */
+        .challenges-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .challenge-card {
+            background: #fff;
+            color: #1e293b;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .challenge-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .challenge-desc, .challenge-tip {
+            font-size: 1rem;
+            color: #64748b;
+            margin: 0.25rem 0;
+        }
+
+        /* Tools Grid */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .tool-box {
+            background: #fff;
+            color: #1e293b;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #667eea;
+        }
+
+        .tool-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .tool-list {
+            font-size: 1rem;
+            color: #64748b;
+        }
+
+        /* Closing */
+        .closing-content {
+            text-align: center;
+        }
+
+        .closing-quote {
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            font-style: italic;
+            line-height: 1.5;
+            margin-bottom: 2rem;
+            color: #fff;
+            font-weight: 300;
+            text-shadow: 2px 2px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .closing-question {
+            font-size: clamp(1.4rem, 4vw, 2rem);
+            margin-bottom: 1.5rem;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 500;
+        }
+
+        .closing-thanks {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 700;
+            padding: 1rem 2rem;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50px;
+            display: inline-block;
+            color: #fff;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Keyboard Hint */
+        .keyboard-hint {
+            position: fixed;
+            bottom: 6rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            z-index: 999;
+            animation: fadeOut 3s forwards;
+        }
+
+        @keyframes fadeOut {
+            0%, 80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-arrow {
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+            .nav-arrow.left { left: 1rem; }
+            .nav-arrow.right { right: 1rem; }
+            .slide-number { top: 1rem; right: 1rem; font-size: 0.9rem; }
+            .slide { padding: 2rem 1.5rem; }
+            .content { padding: 1rem 0; }
+            .cards-grid { grid-template-columns: 1fr; }
+            .bridge-container { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Arrows -->
+    <div class="nav-arrow left" id="prevBtn" onclick="changeSlide(-1)">
+        ←
+    </div>
+    <div class="nav-arrow right" id="nextBtn" onclick="changeSlide(1)">
+        →
+    </div>
+
+    <!-- Slide Number -->
+    <div class="slide-number" id="slideNumber">1 / 13</div>
+
+    <!-- Keyboard Hint -->
+    <div class="keyboard-hint">Use ← → arrow keys to navigate</div>
+
+    <!-- Slides Container -->
+    <div class="slides-container">
+        <!-- Slide 1: Hero -->
+        <div class="slide active hero-slide">
+            <div class="content">
+                <h1 class="hero-title">The Bridge is Built</h1>
+                <p class="hero-subtitle">How AI Connects Your Classroom to Career</p>
+                <div class="hero-author">Jcohannz Cordoviz</div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Gap -->
+        <div class="slide bg-dark">
+            <div class="content">
+                <h2 class="section-title">The Gap</h2>
+                <div class="gap-visual">
+                    <div class="gap-box">
+                        <div class="gap-icon">🎓</div>
+                        <div class="gap-label">Classroom</div>
+                        <div class="gap-desc">Theory & Structure</div>
+                    </div>
+                    <div class="gap-box">
+                        <div class="gap-icon">⚡</div>
+                        <div class="gap-label">Skills Gap</div>
+                    </div>
+                    <div class="gap-box">
+                        <div class="gap-icon">💼</div>
+                        <div class="gap-label">Workplace</div>
+                        <div class="gap-desc">Practice & Results</div>
+                    </div>
+                </div>
+                <div class="stat-box">⚡ 40% of skills will change by 2027</div>
+            </div>
+        </div>
+
+        <!-- Slide 3: The Bridge -->
+        <div class="slide bg-darker">
+            <div class="content">
+                <h2 class="section-title">The Bridge</h2>
+                <div class="bridge-container">
+                    <div class="bridge-point">🎓 Classroom</div>
+                    <div class="bridge-ai">🤖 AI</div>
+                    <div class="bridge-point">🚀 Career</div>
+                </div>
+                <div class="bridge-quote">"AI extends your intelligence"</div>
+                <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600&q=80" alt="AI Bridge" class="bridge-image">
+            </div>
+        </div>
+
+        <!-- Slide 4: AI in Action -->
+        <div class="slide bg-dark">
+            <div class="content">
+                <h2 class="section-title">AI in Action</h2>
+                <p class="section-subtitle">Transform complex text instantly</p>
+                <div class="comparison-container">
+                    <div class="comp-box before">
+                        <div class="comp-label">📚 Before</div>
+                        <p class="comp-text">"Machine learning uses complex statistical methods to identify patterns in data without direct programming."</p>
+                    </div>
+                    <div class="comp-box after">
+                        <div class="comp-label">✨ After AI</div>
+                        <p class="comp-text" style="font-weight: 700; margin-bottom: 0.75rem;">"Machine learning = computers that learn from examples."</p>
+                        <p class="comp-text">We show computers many examples, and they learn the patterns themselves.</p>
+                    </div>
+                </div>
+                <div class="highlight-box">✨ AI makes learning simpler & faster</div>
+            </div>
+        </div>
+
+        <!-- Slide 5: How Do YOU Use AI -->
+        <div class="slide bg-image">
+            <div class="content">
+                <h2 class="section-title">How Do YOU Use AI?</h2>
+                <p class="section-subtitle">💬 Share your experience!</p>
+                <div class="cards-grid">
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400&q=80" alt="Writing" class="card-image">
+                        <div class="card-title">Essays & Reports</div>
+                        <div class="card-text">Outlining & editing</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=400&q=80" alt="Coding" class="card-image">
+                        <div class="card-title">Coding Projects</div>
+                        <div class="card-text">Debugging & learning</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400&q=80" alt="Study" class="card-image">
+                        <div class="card-title">Study Materials</div>
+                        <div class="card-text">Notes & quizzes</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1558655146-d09347e92766?w=400&q=80" alt="Creative" class="card-image">
+                        <div class="card-title">Creative Ideas</div>
+                        <div class="card-text">Design & brainstorm</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Benefits -->
+        <div class="slide bg-dark">
+            <div class="content">
+                <h2 class="section-title">How AI Helps</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&q=80" alt="Learning" class="card-image">
+                        <div class="card-title">Learn Faster</div>
+                        <div class="card-text">24/7 AI tutors available</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&q=80" alt="Practice" class="card-image">
+                        <div class="card-title">Real Practice</div>
+                        <div class="card-text">Industry-level work</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=400&q=80" alt="Skills" class="card-image">
+                        <div class="card-title">Build Skills</div>
+                        <div class="card-text">Future-ready abilities</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Real-World Practice -->
+        <div class="slide bg-darker">
+            <div class="content">
+                <h2 class="section-title">Real-World Practice</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=400&q=80" alt="Business" class="card-image">
+                        <div class="card-title">Business</div>
+                        <div class="card-text">Market analysis</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=400&q=80" alt="Tech" class="card-image">
+                        <div class="card-title">IT & Tech</div>
+                        <div class="card-text">Build & debug code</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&q=80" alt="Creative" class="card-image">
+                        <div class="card-title">Creative</div>
+                        <div class="card-text">Design & ideate</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=400&q=80" alt="Research" class="card-image">
+                        <div class="card-title">Research</div>
+                        <div class="card-text">Analyse data</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Skills -->
+        <div class="slide bg-dark">
+            <div class="content">
+                <h2 class="section-title">Skills You'll Gain</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <span class="card-icon">💬</span>
+                        <div class="card-title">Prompt Engineering</div>
+                        <div class="card-text">Ask better questions</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">📊</span>
+                        <div class="card-title">Data Literacy</div>
+                        <div class="card-text">Read insights</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">🔄</span>
+                        <div class="card-title">Adaptability</div>
+                        <div class="card-text">Learn tools fast</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">🎨</span>
+                        <div class="card-title">Creative Thinking</div>
+                        <div class="card-text">AI as partner</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Challenges -->
+        <div class="slide bg-darker">
+            <div class="content">
+                <h2 class="section-title">The Challenges</h2>
+                <div class="challenges-grid">
+                    <div class="challenge-card">
+                        <div class="challenge-title">⚠️ Dependence</div>
+                        <div class="challenge-desc">Don't stop thinking</div>
+                        <div class="challenge-tip">✓ Use as partner</div>
+                    </div>
+                    <div class="challenge-card">
+                        <div class="challenge-title">✅ Accuracy</div>
+                        <div class="challenge-desc">AI can be wrong</div>
+                        <div class="challenge-tip">✓ Always verify</div>
+                    </div>
+                    <div class="challenge-card">
+                        <div class="challenge-title">⚖️ Ethics & Bias</div>
+                        <div class="challenge-desc">Bias exists</div>
+                        <div class="challenge-tip">✓ Question outputs</div>
+                    </div>
+                    <div class="challenge-card">
+                        <div class="challenge-title">💼 Jobs?</div>
+                        <div class="challenge-desc">Tasks, not jobs</div>
+                        <div class="challenge-tip">✓ Work WITH AI</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Tools -->
+        <div class="slide bg-dark">
+            <div class="content">
+                <h2 class="section-title">Start Today</h2>
+                <p class="section-subtitle">Pick ONE tool and experiment!</p>
+                <div class="tools-grid">
+                    <div class="tool-box">
+                        <div class="tool-title">👨‍💻 Developers</div>
+                        <div class="tool-list">GitHub Copilot, ChatGPT</div>
+                    </div>
+                    <div class="tool-box">
+                        <div class="tool-title">✍️ Writers</div>
+                        <div class="tool-list">Grammarly, Notion AI</div>
+                    </div>
+                    <div class="tool-box">
+                        <div class="tool-title">🎨 Designers</div>
+                        <div class="tool-list">Canva AI, Midjourney</div>
+                    </div>
+                    <div class="tool-box">
+                        <div class="tool-title">🔬 Researchers</div>
+                        <div class="tool-list">Perplexity AI, Elicit</div>
+                    </div>
+                    <div class="tool-box">
+                        <div class="tool-title">💼 Business</div>
+                        <div class="tool-list">ChatGPT, Beautiful.ai</div>
+                    </div>
+                    <div class="tool-box">
+                        <div class="tool-title">📚 All Students</div>
+                        <div class="tool-list">Khan Academy, Quizlet AI</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 11: Future -->
+        <div class="slide bg-darker">
+            <div class="content">
+                <h2 class="section-title">The Future (5-10 years)</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=400&q=80" alt="Personalized" class="card-image">
+                        <div class="card-title">Personalised</div>
+                        <div class="card-text">AI adapts to you</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&q=80" alt="Feedback" class="card-image">
+                        <div class="card-title">Instant Feedback</div>
+                        <div class="card-text">Real-time learning</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1593508512255-86ab42a8e620?w=400&q=80" alt="Virtual" class="card-image">
+                        <div class="card-title">Virtual Practice</div>
+                        <div class="card-text">Simulated jobs</div>
+                    </div>
+                    <div class="card">
+                        <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=400&q=80" alt="Ready" class="card-image">
+                        <div class="card-title">Industry-Ready</div>
+                        <div class="card-text">Graduate prepared</div>
+                    </div>
+                </div>
+                <div class="bridge-quote" style="margin-top: 2rem;">"Education happens everywhere"</div>
+            </div>
+        </div>
+
+        <!-- Slide 12: Key Takeaways -->
+        <div class="slide bg-dark">
+            <div class="content">
+                <h2 class="section-title">Key Takeaways</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-icon">🛠️</div>
+                        <div class="card-title">Tool, Not Threat</div>
+                        <div class="card-text">AI helps, doesn't replace</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">📚</div>
+                        <div class="card-title">Learn, Not Cheat</div>
+                        <div class="card-text">Use for growth</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">🚀</div>
+                        <div class="card-title">Adapt & Lead</div>
+                        <div class="card-text">Stay ahead</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">🎯</div>
+                        <div class="card-title">Education + AI</div>
+                        <div class="card-text">Powerful combo</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 13: Closing -->
+        <div class="slide bg-closing">
+            <div class="content closing-content">
+                <div class="closing-quote">
+                    "AI is not just a tool —<br>
+                    it's a teacher, partner,<br>
+                    and career accelerator."
+                </div>
+                <div class="closing-question">Are you ready to cross the bridge?</div>
+                <div class="closing-thanks">Thank you! 🙏</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide Indicators -->
+    <div class="slide-indicators" id="indicators"></div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        // Create indicators
+        const indicatorsContainer = document.getElementById('indicators');
+        for (let i = 0; i < totalSlides; i++) {
+            const indicator = document.createElement('div');
+            indicator.className = 'indicator' + (i === 0 ? ' active' : '');
+            indicator.onclick = () => goToSlide(i);
+            indicatorsContainer.appendChild(indicator);
+        }
+
+        function updateSlide() {
+            // Remove all active and prev classes
+            slides.forEach(slide => {
+                slide.classList.remove('active', 'prev');
+            });
+
+            // Add classes based on position
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else if (index < currentSlide) {
+                    slide.classList.add('prev');
+                }
+            });
+
+            // Update indicators
+            document.querySelectorAll('.indicator').forEach((indicator, index) => {
+                indicator.classList.toggle('active', index === currentSlide);
+            });
+
+            // Update slide number
+            document.getElementById('slideNumber').textContent = `${currentSlide + 1} / ${totalSlides}`;
+
+            // Update navigation arrows
+            document.getElementById('prevBtn').classList.toggle('disabled', currentSlide === 0);
+            document.getElementById('nextBtn').classList.toggle('disabled', currentSlide === totalSlides - 1);
+        }
+
+        function changeSlide(direction) {
+            const newSlide = currentSlide + direction;
+            if (newSlide >= 0 && newSlide < totalSlides) {
+                currentSlide = newSlide;
+                updateSlide();
+            }
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlide();
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                changeSlide(-1);
+            } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                changeSlide(1);
+            } else if (e.key === 'Home') {
+                goToSlide(0);
+            } else if (e.key === 'End') {
+                goToSlide(totalSlides - 1);
+            }
+        });
+
+        // Touch/swipe support
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            if (touchEndX < touchStartX - 50) {
+                changeSlide(1);
+            }
+            if (touchEndX > touchStartX + 50) {
+                changeSlide(-1);
+            }
+        }
+
+        // Initialize
+        updateSlide();
+    </script>
+</body>
+</html>
